@@ -1,0 +1,1 @@
+The invented house used in the README and the tests. Open `page/index.html` in a browser (it needs internet, and the `photos` folder beside it). `house.json` is the source; every other file is made from it.

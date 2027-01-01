@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@@TITLE@@</title>
+<meta name="claude:search" content="A 3D house plan to turn and zoom, with the roof on or off, a view inside each room, and 360-degree rendered photos where they have been made.">
+<style>
+:root{color-scheme:light;--ink:#2b2824;--muted:#6f675d;--card:rgba(255,255,255,.94);--line:rgba(0,0,0,.12);--on:#8a5a30}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9d4cc;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+canvas{display:block;touch-action:none;position:fixed;inset:0}
+header{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 10px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;pointer-events:none}
+header b{display:block;font-size:16px}header span{font-size:13px;color:var(--muted)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;gap:8px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
+button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:12px;padding:10px 16px;pointer-events:none}#msg[hidden]{display:none}
+@media(min-width:800px){.row{flex-wrap:wrap}}
+</style></head><body>
+<header><b id="ttl">@@TITLE@@</b><span id="sub"></span></header>
+<div id="msg" role="status">Loading…</div>
+<nav><div class="row" id="views" role="group" aria-label="View"></div><div class="row" id="rooms" role="group" aria-label="Rooms"></div></nav>
+<script type="text/plain" id="glb">@@GLB@@</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const D=@@DATA@@, $=id=>document.getElementById(id), tall=()=>innerHeight>innerWidth, [X0,Y0,X1,Y1]=D.box, CX=(X0+X1)/2, CZ=(Y0+Y1)/2, SZ=Math.max(X1-X0,Y1-Y0);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.setPixelRatio(Math.min(devicePixelRatio,2.5)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; document.body.prepend(R.domElement);
+// ---- 3D model (plan x -> x, plan y -> z, height -> y)
+const S=new THREE.Scene(); S.background=new THREE.Color(0xdfe5ea); S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environmentIntensity=.5;
+const cam=new THREE.PerspectiveCamera(45,1,.05,400), C=new OrbitControls(cam,R.domElement); C.enableDamping=true; C.maxDistance=SZ*8;
+const sun=new THREE.DirectionalLight(0xfff1dc,2.3); sun.position.set(CX-SZ*.7,SZ*1.3,CZ+SZ); sun.target.position.set(CX,0,CZ); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.03; Object.assign(sun.shadow.camera,{left:-SZ,right:SZ,top:SZ,bottom:-SZ,near:.5,far:SZ*4}); S.add(sun,sun.target);
+const inside=new THREE.PointLight(0xfff0dd,0,9,1.4); S.add(inside);
+const gnd=new THREE.Mesh(new THREE.CircleGeometry(SZ*6,48),new THREE.MeshStandardMaterial({color:0xc9cfc4,roughness:1})); gnd.rotation.x=-Math.PI/2; gnd.position.y=-.13; gnd.receiveShadow=true; S.add(gnd);
+const G={};
+// ---- photos: 360 rooms and flat outside pictures
+const PS=new THREE.Scene(), pc=new THREE.PerspectiveCamera(75,1,.1,100), ball=new THREE.Mesh(new THREE.SphereGeometry(20,96,64).scale(-1,1,1),new THREE.MeshBasicMaterial()), flat=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial()); PS.add(ball,flat); PS.background=new THREE.Color(0xd9d4cc);
+const oc=new THREE.OrthographicCamera(-1,1,1,-1,.1,10); oc.position.z=5; let lon=0,lat=-8,fov=75,vx=0,vy=0,zx=0,zy=0,zm=1,mode='3d',asp=1,tex=null,token=0; const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function photo(src,pano){ const my=++token; mode='photo'; C.enabled=false; $('msg').hidden=false; $('msg').textContent='Loading photo…';
+  new THREE.TextureLoader().load(src,t=>{ if(my!==token){t.dispose();return} t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=R.capabilities.getMaxAnisotropy(); if(tex)tex.dispose(); tex=t; const m=(pano?ball:flat).material; m.map=t; m.needsUpdate=true; ball.visible=pano; flat.visible=!pano; asp=t.image.width/t.image.height; lon=180;lat=-8;fov=tall()?92:70;vx=vy=zx=zy=0;zm=1; $('msg').hidden=true; window.__ready=src },undefined,()=>{ if(my===token)$('msg').textContent='This photo did not load. Tap the button again.' }) }
+const ptr=new Map(); let pinch=0; const el=R.domElement, gap=()=>{const[a,b]=[...ptr.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+el.addEventListener('pointerdown',e=>{ if(mode!=='photo')return; ptr.set(e.pointerId,[e.clientX,e.clientY]); el.setPointerCapture(e.pointerId); vx=vy=0; if(ptr.size===2)pinch=gap() });
+el.addEventListener('pointermove',e=>{ if(mode!=='photo'||!ptr.has(e.pointerId))return; const o=ptr.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1]; ptr.set(e.pointerId,[e.clientX,e.clientY]); if(ptr.size===1){ if(ball.visible){ const k=fov/innerHeight; lon+=vx=-dx*k; lat+=vy=dy*k } else { zx-=dx; zy+=dy } } else { const d=gap(); zoom(pinch/d); pinch=d } });
+for(const t of['pointerup','pointercancel'])el.addEventListener(t,e=>ptr.delete(e.pointerId));
+function zoom(k){ fov=Math.min(108,Math.max(30,fov*k)); zm=Math.min(5,Math.max(1,zm/k)) }
+el.addEventListener('wheel',e=>{ if(mode==='photo'){e.preventDefault();zoom(Math.exp(e.deltaY*.001))} },{passive:false});
+// ---- buttons
+const V={}; let now='';
+function three(v,room){ mode='3d'; ++token; $('msg').hidden=true; C.enabled=true; const open=v==='Roof off'||v==='From above'; if(G.roof)G.roof.visible=!open&&!room; if(G.ceilings)G.ceilings.visible=!open; inside.intensity=room?3.2:0; R.toneMappingExposure=room?.85:.8;
+  if(room){ const e=new THREE.Vector3(room.eye[0],room.eye[2],room.eye[1]), d=new THREE.Vector3(room.to[0],room.to[2],room.to[1]).sub(e).normalize().multiplyScalar(.3).add(e); inside.position.set((e.x+room.to[0])/2,room.h-.45,(e.z+room.to[1])/2); cam.position.copy(e); C.target.copy(d); cam.fov=tall()?80:64; C.rotateSpeed=-.35; C.enableZoom=C.enablePan=false; C.minDistance=.01 }
+  else { const s=SZ*Math.max(.8,.72*innerHeight/innerWidth)+D.high*1.5; cam.fov=45; C.rotateSpeed=1; C.enableZoom=C.enablePan=true; C.minDistance=1; C.target.set(CX,0,CZ); if(v==='From above')cam.position.set(CX,s*1.45,CZ+.01); else if(v==='Back')cam.position.set(CX-s*.5,s*.55,CZ-s*1.0); else cam.position.set(CX+s*.5,s*(open?.95:.5),CZ+s*(open?.8:1.0)) }
+  cam.updateProjectionMatrix(); C.update(); window.__ready=v }
+function set(v){ now=v; document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.v===v;b.setAttribute('aria-pressed',on);if(on){const p=b.parentElement;p.scrollLeft=b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2}}); $('ttl').textContent=v; V[v]() }
+function mk(p,v,f,sub){ V[v]=()=>{$('sub').textContent=sub;f()}; const b=document.createElement('button'); b.textContent=v; b.dataset.v=v; b.onclick=()=>set(v); $(p).append(b) }
+for(const x of D.extra)mk('views',x.name,()=>photo(x.src,false),'Photo · pinch to zoom');
+for(const v of ['Outside',...(D.roof?['Roof off']:[]),'From above','Back'])mk('views',v,()=>three(v),'Drag to turn, pinch to zoom');
+for(const r of D.rooms)mk('rooms',r.name,()=>r.photo?photo(r.photo,true):three(r.name,r),r.photo?'Photo · drag to look around':'Drag to look around');
+function size(){ R.setSize(innerWidth,innerHeight); pc.aspect=cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix() } addEventListener('resize',size); size();
+const bin=Uint8Array.from(atob($('glb').textContent.trim()),c=>c.charCodeAt(0));
+new GLTFLoader().parse(bin.buffer,'',g=>{ g.scene.updateMatrixWorld(true);
+  for(const top of [...g.scene.children]){ const by=new Map(); top.traverse(o=>{ if(!o.isMesh)return; const q=o.geometry.clone(); for(const k of Object.keys(q.attributes))if(k!=='position'&&k!=='normal')q.deleteAttribute(k); if(!q.attributes.normal)q.computeVertexNormals(); q.applyMatrix4(o.matrixWorld); (by.get(o.material)||by.set(o.material,[]).get(o.material)).push(q.index?q.toNonIndexed():q) });
+    const grp=new THREE.Group(); for(const[m,l]of by){ const x=new THREE.Mesh(mergeGeometries(l),m), clear=m.transparent||m.opacity<1; if(clear){m.transparent=true;m.depthWrite=false} x.castShadow=!clear; x.receiveShadow=true; grp.add(x) } G[top.name]=grp; S.add(grp) }
+  set(D.roof?'Roof off':'From above') },e=>{ $('msg').textContent='The model could not be loaded. Please reload the page.'; console.error(e) });
+R.setAnimationLoop(()=>{ if(mode==='3d'){ R.toneMapping=THREE.NeutralToneMapping; C.update(); R.render(S,cam); return }
+  R.toneMapping=THREE.NoToneMapping; if(!tex)return;
+  if(ball.visible){ if(!ptr.size&&!still){lon+=vx;lat+=vy;vx*=.93;vy*=.93} lat=Math.max(-85,Math.min(85,lat)); pc.fov=fov; pc.updateProjectionMatrix(); const a=THREE.MathUtils.degToRad(lon),b=THREE.MathUtils.degToRad(lat); pc.lookAt(Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)); R.render(PS,pc) }
+  else { const W=innerWidth,H=innerHeight,s=Math.min(W/asp,H)*zm,w=s*asp,mx=Math.max(0,(w-W)/2),my=Math.max(0,(s-H)/2); zx=Math.max(-mx,Math.min(mx,zx)); zy=Math.max(-my,Math.min(my,zy)); Object.assign(oc,{left:-W/2+zx,right:W/2+zx,top:H/2+zy,bottom:-H/2+zy}); oc.updateProjectionMatrix(); flat.scale.set(w,s,1); R.render(PS,oc) } });
+</script></body></html>

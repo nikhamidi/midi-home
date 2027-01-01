@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: electrician-pdf
+expected_outcome: |
+  A PDF with a marked plan, one drawing per wall in feet and inches, and a schedule that separates DB and looped points.

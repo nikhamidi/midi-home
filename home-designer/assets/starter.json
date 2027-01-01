@@ -1,0 +1,28 @@
+{
+  "name": "My studio",
+  "units": "m",
+  "ceiling": 2.7,
+  "rooms": [
+    {"id": "room", "name": "Studio", "rect": [0, 0, 4.2, 5.4]},
+    {"id": "bath", "name": "Bathroom", "rect": [4.2, 0, 6.2, 2.4], "floor": "tile", "tile": 0.3}
+  ],
+  "walls": [
+    {"id": "top", "a": [0, 0], "b": [6.2, 0], "t": 0.15, "openings": [{"kind": "window", "at": 1.2, "w": 1.6, "sill": 0.9, "head": 2.1}]},
+    {"id": "left", "a": [0, 0], "b": [0, 5.4], "t": 0.15},
+    {"id": "bottom", "a": [0, 5.4], "b": [4.2, 5.4], "t": 0.15, "openings": [{"kind": "door", "at": 2.9, "w": 0.9, "swing": "left", "hinge": "end"}]},
+    {"id": "middle", "a": [4.2, 0], "b": [4.2, 5.4], "openings": [{"kind": "door", "at": 1.5, "w": 0.75, "swing": "left"}]},
+    {"id": "bath right", "a": [6.2, 0], "b": [6.2, 2.4], "t": 0.15},
+    {"id": "bath bottom", "a": [4.2, 2.4], "b": [6.2, 2.4], "t": 0.15}
+  ],
+  "items": [
+    {"id": "bed", "type": "bed", "at": [1.12, 1.3], "size": [1.5, 2.0, 1.0], "rot": 270},
+    {"id": "wardrobe", "type": "wardrobe", "at": [0.39, 3.4], "size": [1.6, 0.6, 2.2], "rot": 270},
+    {"id": "toilet", "type": "toilet", "at": [5.75, 0.42], "size": [0.37, 0.68, 0.78]}
+  ],
+  "points": [
+    {"id": "L1", "kind": "lamp", "at": [2.1, 2.9], "status": "existing"},
+    {"id": "L2", "kind": "lamp", "at": [5.2, 1.2], "status": "existing", "size": 0.3},
+    {"id": "W1", "kind": "switch", "at": [2.6, 5.33], "status": "existing", "room": "room"},
+    {"id": 1, "kind": "socket2", "at": [0.075, 2.3], "feed": "loop", "for": "bedside", "z": 0.6}
+  ]
+}

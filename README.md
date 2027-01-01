@@ -27,10 +27,9 @@ It also catches clashes: furniture in walls, doors that hit wardrobes, switches 
 
 **Claude app (web, desktop)**
 
-1. Download this repo: **Code > Download ZIP**, and unzip it.
-2. Make the upload file: run `python tools/package.py`, which creates `home-designer.zip`. Or zip the `home-designer` folder yourself. The ZIP must contain the folder, with `SKILL.md` inside it.
-3. In Claude, turn on code execution in Settings if it is off.
-4. Go to **Customize > Skills > + > Create skill > Upload a skill** and choose the ZIP. Menu names can differ a little between accounts. See [Claude's help page on skills](https://support.claude.com/en/articles/12512180).
+1. Download [`home-designer.zip`](https://github.com/nikhamidi/midi-home/releases/latest/download/home-designer.zip) from the latest release. Do not unzip it.
+2. In Claude, turn on code execution in Settings if it is off.
+3. Go to **Customize > Skills > + > Create skill > Upload a skill** and choose the ZIP. Menu names can differ a little between accounts. See [Claude's help page on skills](https://support.claude.com/en/articles/12512180).
 
 **Claude Code**
 

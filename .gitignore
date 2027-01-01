@@ -6,4 +6,4 @@ my-house/
 .venv/
 node_modules/
 .DS_Store
-/home-designer.zip
+/*.zip

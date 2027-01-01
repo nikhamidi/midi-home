@@ -24,9 +24,9 @@ git push -u origin main
 
 ## Make it easy to install
 
-1. Run `python tools/package.py` to make `home-designer.zip`.
-2. On GitHub: **Releases > Draft a new release**, tag `v1.0.0`, and attach `home-designer.zip`.
-3. Share the release link. People download one file and upload it to Claude.
+1. Run `python tools/package.py` to make `download/home-designer.zip`, and commit it.
+2. Optional, on GitHub: **Releases > Draft a new release**, tag `v1.0.0`, and attach `home-designer.zip`.
+3. Share the link to the ZIP, the repo or the release. People download one file and upload it to Claude.
 
 On Team and Enterprise plans, an uploaded skill can also be shared with colleagues inside Claude, if the organisation allows it. On other plans, each person uploads their own copy.
 
@@ -39,4 +39,4 @@ On Team and Enterprise plans, an uploaded skill can also be shared with colleagu
 
 ## Update it
 
-Edit the files in `home-designer/`, run the tests, commit, and attach a new ZIP to a new release. People who installed the old ZIP need to upload the new one.
+Edit the files in `home-designer/`, run the tests, run `python tools/package.py`, and commit both. People who installed the old ZIP need to upload the new one.
